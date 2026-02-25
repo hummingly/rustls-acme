@@ -1,12 +1,13 @@
 use crate::acceptor::{AcmeAccept, AcmeAcceptor};
 use crate::{crypto_provider, AcmeState};
 use core::fmt;
-use futures::stream::{FusedStream, FuturesUnordered};
-use futures::{AsyncRead, AsyncWrite, Stream};
+use futures_core::stream::{FusedStream, Stream};
+use futures_io::{AsyncRead, AsyncWrite};
 use futures_rustls::rustls::crypto::CryptoProvider;
 use futures_rustls::rustls::ServerConfig;
 use futures_rustls::server::TlsStream;
 use futures_rustls::Accept;
+use futures_util::stream::FuturesUnordered;
 use std::fmt::Debug;
 use std::pin::Pin;
 use std::sync::Arc;

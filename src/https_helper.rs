@@ -1,7 +1,7 @@
 use async_web_client::prelude::*;
-use futures::AsyncReadExt;
 use futures_rustls::pki_types::InvalidDnsNameError;
 use futures_rustls::rustls::ClientConfig;
+use futures_util::AsyncReadExt;
 use http::header::CONTENT_TYPE;
 use http::{Method, Request, Response};
 use std::io;

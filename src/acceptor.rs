@@ -1,10 +1,11 @@
 use crate::acme::ACME_TLS_ALPN_NAME;
 use crate::{crypto_provider, is_tls_alpn_challenge, ResolvesServerCertAcme};
 use core::fmt;
-use futures::prelude::*;
+use futures_io::{AsyncRead, AsyncWrite};
 use futures_rustls::rustls::server::Acceptor;
 use futures_rustls::rustls::ServerConfig;
 use futures_rustls::{Accept, LazyConfigAcceptor, StartHandshake};
+use std::future::Future;
 use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
