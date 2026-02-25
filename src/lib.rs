@@ -30,7 +30,7 @@
 //! well as accepting TLS connections, which are handed over to the caller on success.
 //!
 //! ```rust,no_run
-//! use futures::prelude::*;
+//! use futures_util::{AsyncWriteExt, StreamExt};
 //! use rustls_acme::{AcmeConfig, caches::DirCache};
 //!
 //! #[macro_rules_attribute::apply(smol_macros::main!)]

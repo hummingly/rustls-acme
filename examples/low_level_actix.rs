@@ -1,6 +1,6 @@
 use actix_web::{web, App, HttpResponse, HttpServer};
 use clap::Parser;
-use futures::StreamExt;
+use futures_util::StreamExt;
 use rustls_acme::caches::DirCache;
 use rustls_acme::AcmeConfig;
 use std::{path::PathBuf, sync::Arc};

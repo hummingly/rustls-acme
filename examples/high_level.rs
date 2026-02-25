@@ -1,6 +1,6 @@
 use clap::Parser;
-use futures::AsyncWriteExt;
-use futures::StreamExt;
+use futures_util::AsyncWriteExt;
+use futures_util::StreamExt;
 use rustls_acme::caches::DirCache;
 use rustls_acme::AcmeConfig;
 use smol::net::TcpListener;
