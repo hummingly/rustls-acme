@@ -2,7 +2,6 @@ use crate::acceptor::AcmeAcceptor;
 use crate::acme::{Account, AcmeError, Auth, AuthStatus, Directory, Identifier, Order, OrderStatus, ACME_TLS_ALPN_NAME};
 use crate::{any_ecdsa_type, crypto_provider, AcmeConfig, Incoming, ResolvesServerCertAcme, UseChallenge};
 use async_io::Timer;
-use chrono::{DateTime, TimeZone, Utc};
 use core::fmt;
 use futures::prelude::*;
 use futures::ready;
@@ -19,7 +18,7 @@ use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
 use thiserror::Error;
-use x509_parser::parse_x509_certificate;
+use x509_parser::{certificate::Validity, parse_x509_certificate, time::ASN1Time};
 
 #[cfg(doc)]
 use crate::is_tls_alpn_challenge;
@@ -202,7 +201,7 @@ impl<EC: 'static + Debug, EA: 'static + Debug> AcmeState<EC, EA> {
             wait: None,
         }
     }
-    fn parse_cert(pem: &[u8]) -> Result<(CertifiedKey, [DateTime<Utc>; 2]), CertParseError> {
+    fn parse_cert(pem: &[u8]) -> Result<(CertifiedKey, Validity), CertParseError> {
         let mut pems = pem::parse_many(pem)?;
         if pems.len() < 2 {
             return Err(CertParseError::TooFewPem(pems.len()));
@@ -213,10 +212,7 @@ impl<EC: 'static + Debug, EA: 'static + Debug> AcmeState<EC, EA> {
         };
         let cert_chain: Vec<RustlsCertificate> = pems.into_iter().map(|p| RustlsCertificate::from(p.into_contents())).collect();
         let validity = match parse_x509_certificate(&cert_chain[0]) {
-            Ok((_, cert)) => {
-                let validity = cert.validity();
-                [validity.not_before, validity.not_after].map(|t| Utc.timestamp_opt(t.timestamp(), 0).earliest().unwrap())
-            }
+            Ok((_, cert)) => cert.validity().clone(),
             Err(err) => return Err(CertParseError::X509(err)),
         };
         let cert = CertifiedKey::new(cert_chain, pk);
@@ -235,11 +231,12 @@ impl<EC: 'static + Debug, EA: 'static + Debug> AcmeState<EC, EA> {
             }
         };
         self.resolver.set_cert(Arc::new(cert));
-        let wait_duration = (validity[1] - (validity[1] - validity[0]) / 3 - Utc::now())
-            .max(chrono::Duration::zero())
-            .to_std()
-            .unwrap_or_default();
-        self.wait = Some(Timer::after(wait_duration));
+        let valid_from = validity.not_before.timestamp();
+        let valid_until = validity.not_after.timestamp();
+        let total_valid_duration = valid_until.saturating_sub(valid_from).max(0);
+        let renew_at = valid_until.saturating_sub(total_valid_duration / 3);
+        let wait_duration = renew_at.saturating_sub(ASN1Time::now().timestamp());
+        self.wait = Some(Timer::after(Duration::from_secs(wait_duration.unsigned_abs())));
         if cached {
             return Ok(EventOk::DeployedCachedCert);
         }
